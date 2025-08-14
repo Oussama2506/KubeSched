@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ai-scheduler
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ai-scheduler-role
+rules:
+- apiGroups: [""]
+  resources: ["pods", "nodes", "pods/binding"]
+  verbs: ["get", "list", "watch", "create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-scheduler-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ai-scheduler-role
+subjects:
+- kind: ServiceAccount
+  name: ai-scheduler
+  namespace: kube-system
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-scheduler
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-scheduler
+  template:
+    metadata:
+      labels:
+        app: ai-scheduler
+    spec:
+      serviceAccountName: ai-scheduler
+      containers:
+      - name: ai-scheduler
+        image: oussamaghalioun/ai-scheduler:1.4
+        imagePullPolicy: Always
+        command: ["python"]
+        args: ["ai-scheduler.py"]
